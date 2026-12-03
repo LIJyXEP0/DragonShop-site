@@ -228,6 +228,9 @@
           <label class="admin-field">Цена, евро
             <input id="admin-price" type="number" min="0.01" max="9999.99" step="0.01" inputmode="decimal" required placeholder="0,00" />
           </label>
+          <label class="admin-field">Старая цена, евро <span>необязательно: если указать, будет зачёркнута, а у товара появится бейдж скидки</span>
+            <input id="admin-old-price" type="number" min="0.02" max="9999.99" step="0.01" inputmode="decimal" placeholder="Без скидки — оставьте пустым" />
+          </label>
           <label class="admin-field">Короткое описание <span>необязательно, до 240 символов</span>
             <textarea id="admin-description" maxlength="240" rows="2" placeholder="Отображается под названием"></textarea>
           </label>

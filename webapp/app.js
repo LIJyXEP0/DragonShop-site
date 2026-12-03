@@ -74,7 +74,7 @@ function renderProducts() {
         </div>
         <div class="product-info">
           <div><p class="product-name">${name}</p>${description}</div>
-          <span class="product-price">${money(product.priceCents)}</span>
+          <span class="product-price">${priceHtml(product)}</span>
         </div>
         <span class="product-details-hint">Подробнее <span aria-hidden="true">↗</span></span>
       </a>
@@ -83,12 +83,24 @@ function renderProducts() {
   }).join("");
 }
 
+function discountPercent(product) {
+  const old = product.oldPriceCents;
+  if (!Number.isInteger(old) || old <= product.priceCents) return 0;
+  return Math.round((1 - product.priceCents / old) * 100);
+}
+
+function priceHtml(product) {
+  const percent = discountPercent(product);
+  if (!percent) return money(product.priceCents);
+  return `<s class="price-old">${money(product.oldPriceCents)}</s> <span class="price-new">${money(product.priceCents)}</span> <span class="discount-badge">−${percent}%</span>`;
+}
+
 function renderProductDetail(product) {
   byId("detail-image").src = productImage(product.image);
   byId("detail-image").alt = product.name;
   byId("detail-breadcrumb-name").textContent = product.name;
   byId("detail-title").textContent = product.name;
-  byId("detail-price").textContent = money(product.priceCents);
+  byId("detail-price").innerHTML = priceHtml(product);
   byId("detail-description").textContent = product.description?.trim()
     || "Подробности о товаре можно уточнить у менеджера.";
   byId("detail-add-to-cart").dataset.add = product.id;
@@ -254,7 +266,7 @@ function renderAdminList() {
   byId("admin-products").innerHTML = shown.map((product) => `
     <button class="admin-product-row" type="button" data-admin-edit="${escapeHtml(product.id)}">
       <img src="${escapeHtml(productImage(product.image))}" alt="" />
-      <span class="admin-product-main"><strong>${escapeHtml(product.name)}</strong><small>${money(product.priceCents)} · ${escapeHtml(product.id)}</small></span>
+      <span class="admin-product-main"><strong>${escapeHtml(product.name)}</strong><small>${money(product.priceCents)}${discountPercent(product) ? ` (−${discountPercent(product)}%)` : ""} · ${escapeHtml(product.id)}</small></span>
       <span class="admin-product-state ${product.active ? "is-active" : "is-hidden"}">${product.active ? "В каталоге" : "Скрыт"}</span>
       <span class="admin-product-arrow" aria-hidden="true">›</span>
     </button>`).join("");
@@ -268,6 +280,7 @@ function showAdminEditor(product = null) {
   byId("admin-product-id").value = product?.id || `item-${randomId}`;
   byId("admin-name").value = product?.name || "";
   byId("admin-price").value = product ? (product.priceCents / 100).toFixed(2) : "";
+  byId("admin-old-price").value = product?.oldPriceCents ? (product.oldPriceCents / 100).toFixed(2) : "";
   byId("admin-description").value = product?.description || "";
   byId("admin-active").checked = product ? product.active : true;
   byId("admin-image-url").value = product?.image || "";
@@ -366,12 +379,14 @@ adminForm.addEventListener("submit", async (event) => {
       video = uploaded.video;
     }
     const price = Number(byId("admin-price").value);
+    const oldPriceRaw = byId("admin-old-price").value.trim();
     const saved = await apiRequest("/api/admin/catalog", {
       method: "POST",
       body: {
         id: byId("admin-product-id").value,
         name: byId("admin-name").value,
         priceCents: Math.round(price * 100),
+        oldPriceCents: oldPriceRaw === "" ? null : Math.round(Number(oldPriceRaw) * 100),
         description: byId("admin-description").value,
         image,
         video,
